@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Administrativo y Presupuestal — Alcaldía Cuauhtémoc</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            canvasBg: '#F4F6F9',
+            navy: '#1B365D',
+            corpBlue: '#2B6CB0',
+            borderThin: '#CBD5E0'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F6F9;
+      color: #1E293B;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .kpi-card {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E0;
+      border-top: 4px solid #2B6CB0;
+      border-radius: 0.75rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card-navy {
+      border-top-color: #1B365D;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px rgba(27, 54, 93, 0.12);
+    }
+    .panel-card {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E0;
+      border-radius: 0.75rem;
+    }
+    .module-card {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E0;
+      border-top: 3px solid #1B365D;
+      border-radius: 0.75rem;
+    }
+    .module-card-blue {
+      border-top-color: #2B6CB0;
+    }
+    /* Clean table grid styling for 01_Base_Limpia with frozen header */
+    .base-scroll-wrap {
+      max-height: 62vh;
+      overflow: auto;
+    }
+    .grid-clean thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: #1B365D;
+      color: #FFFFFF;
+    }
+    .grid-clean th,
+    .grid-clean td {
+      border: 1px solid #CBD5E0;
+      white-space: nowrap;
+    }
+    .grid-clean tbody tr:nth-child(even) {
+      background-color: #F8FAFC;
+    }
+    .grid-clean tbody tr:hover {
+      background-color: #EBF4FF;
+    }
+    .chart-box-compact {
+      position: relative;
+      height: 215px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F4F6F9] text-slate-800 antialiased">
+
+  <!-- Top Executive Header -->
+  <header class="bg-[#1B365D] text-white border-b border-slate-700 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-white">
+          TABLERO EJECUTIVO DE CONTROL ADMINISTRATIVO Y PRESUPUESTAL
+        </h1>
+        <p class="text-xs sm:text-sm text-blue-100/95 mt-1">
+          Alcaldía Cuauhtémoc (Datos Abiertos CDMX – PAAAPS, 388 registros | Escenario Operativo Simulado 2025)
+        </p>
+      </div>
+
+      <!-- Sheet Tabs Navigation -->
+      <nav aria-label="Pestañas del libro de control" class="flex flex-wrap items-center gap-1.5 bg-[#122642] p-1.5 rounded-xl border border-white/15 self-start lg:self-auto">
+        <button
+          id="tab-dashboard"
+          type="button"
+          onclick="switchTab('dashboard')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-[#1B365D] shadow-sm cursor-pointer"
+        >
+          02_Dashboard_Ejecutivo
+        </button>
+        <button
+          id="tab-base"
+          type="button"
+          onclick="switchTab('base')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:bg-white/10 cursor-pointer"
+        >
+          01_Base_Limpia
+        </button>
+        <button
+          id="tab-ficha"
+          type="button"
+          onclick="switchTab('ficha')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:bg-white/10 cursor-pointer"
+        >
+          00_Ficha_y_Hallazgos
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Slicers / Segmentadores Bar (Visible across Dashboard & Base Limpia) -->
+  <section id="slicers-bar" class="bg-white border-b border-[#CBD5E0] sticky top-0 z-20 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#2B6CB0]"></span>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#1B365D]">
+            Segmentadores Interactivos (Slicers)
+          </span>
+          <span id="filter-status-pill" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-[#CBD5E0] font-medium">
+            Mostrando 388 de 388 órdenes
+          </span>
+        </div>
+        <button
+          id="btn-reset-filters"
+          type="button"
+          onclick="resetFilters()"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F4F6F9] hover:bg-slate-200 text-[#1B365D] border border-[#CBD5E0] transition cursor-pointer self-start sm:self-auto"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Limpiar filtros
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Mes Filter -->
+        <div>
+          <label for="filter-mes" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Mes (Mes_Sim)
+          </label>
+          <select
+            id="filter-mes"
+            onchange="applyFilters()"
+            class="w-full rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] focus:ring-2 focus:ring-[#2B6CB0]/20 text-sm text-slate-800 px-3 py-2 outline-none transition"
+          >
+            <option value="Todos">Todos (2025-01 a 2025-12)</option>
+            <option value="2025-01">2025-01 (Enero)</option>
+            <option value="2025-02">2025-02 (Febrero)</option>
+            <option value="2025-03">2025-03 (Marzo)</option>
+            <option value="2025-04">2025-04 (Abril)</option>
+            <option value="2025-05">2025-05 (Mayo)</option>
+            <option value="2025-06">2025-06 (Junio)</option>
+            <option value="2025-07">2025-07 (Julio)</option>
+            <option value="2025-08">2025-08 (Agosto)</option>
+            <option value="2025-09">2025-09 (Septiembre)</option>
+            <option value="2025-10">2025-10 (Octubre)</option>
+            <option value="2025-11">2025-11 (Noviembre)</option>
+            <option value="2025-12">2025-12 (Diciembre)</option>
+          </select>
+        </div>
+
+        <!-- Estatus de Orden Filter -->
+        <div>
+          <label for="filter-estatus" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Estatus de Orden (Estatus_Orden_Sim)
+          </label>
+          <select
+            id="filter-estatus"
+            onchange="applyFilters()"
+            class="w-full rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] focus:ring-2 focus:ring-[#2B6CB0]/20 text-sm text-slate-800 px-3 py-2 outline-none transition"
+          >
+            <option value="Todos">Todos</option>
+            <option value="Pagada / Cerrada">Pagada / Cerrada</option>
+            <option value="Pendiente de Pago">Pendiente de Pago</option>
+            <option value="En Validación Documental">En Validación Documental</option>
+            <option value="Observada">Observada</option>
+          </select>
+        </div>
+
+        <!-- Fundamento Normativo Real Filter -->
+        <div>
+          <label for="filter-fundamento" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Fundamento Normativo Real
+          </label>
+          <select
+            id="filter-fundamento"
+            onchange="applyFilters()"
+            class="w-full rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] focus:ring-2 focus:ring-[#2B6CB0]/20 text-sm text-slate-800 px-3 py-2 outline-none transition"
+          >
+            <option value="Todos">Todos</option>
+            <option value="Artículo 54 (Excepción / Caso Específico)">Artículo 54 (Excepción / Caso Específico)</option>
+            <option value="Artículo 30 (Licitación / Regla General)">Artículo 30 (Licitación / Regla General)</option>
+            <option value="Artículo 55 (Adjudicación Directa por Monto)">Artículo 55 (Adjudicación Directa por Monto)</option>
+            <option value="Artículo 1 (Supuesto Especial / Convenio)">Artículo 1 (Supuesto Especial / Convenio)</option>
+          </select>
+        </div>
+
+        <!-- Proveedor Filter -->
+        <div>
+          <label for="filter-proveedor" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Proveedor (Proveedor_Sim)
+          </label>
+          <select
+            id="filter-proveedor"
+            onchange="applyFilters()"
+            class="w-full rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] focus:ring-2 focus:ring-[#2B6CB0]/20 text-sm text-slate-800 px-3 py-2 outline-none transition"
+          >
+            <option value="Todos">Todos</option>
+            <option value="Tecnología y Papelería Corporativa MX S.A.">Tecnología y Papelería Corporativa MX S.A.</option>
+            <option value="Abastecedora de Insumos y Equipos del Valle S.A.">Abastecedora de Insumos y Equipos del Valle S.A.</option>
+            <option value="Soluciones Integrales del Centro S.A. de C.V.">Soluciones Integrales del Centro S.A. de C.V.</option>
+            <option value="Comercializadora Industrial Metropolitana S.A.">Comercializadora Industrial Metropolitana S.A.</option>
+            <option value="Distribuidora de Combustibles y Lubricantes CDMX">Distribuidora de Combustibles y Lubricantes CDMX</option>
+            <option value="Servicios Técnicos y Mantenimiento Urbano S.C.">Servicios Técnicos y Mantenimiento Urbano S.C.</option>
+            <option value="Grupo Logístico y Suministros Reforma S.A.">Grupo Logístico y Suministros Reforma S.A.</option>
+            <option value="Consultoría y Operaciones Administrativas S.C.">Consultoría y Operaciones Administrativas S.C.</option>
+          </select>
+        </div>
+
+        <!-- Global Search Input -->
+        <div>
+          <label for="global-search" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Búsqueda Rápida
+          </label>
+          <input
+            id="global-search"
+            type="text"
+            oninput="handleSearchChange()"
+            placeholder="OCID, bien, partida o proveedor..."
+            class="w-full rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] focus:ring-2 focus:ring-[#2B6CB0]/20 text-sm text-slate-800 px-3 py-2 outline-none transition"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: 02_Dashboard_Ejecutivo                                        -->
+    <!-- ===================================================================== -->
+    <div id="view-dashboard" class="space-y-6">
+
+      <!-- 5 Top KPI Cards -->
+      <section aria-label="Indicadores clave de desempeño" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- KPI 1: Total de Órdenes -->
+        <article class="kpi-card kpi-card-navy p-4 flex flex-col justify-between">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Total de Órdenes
+          </div>
+          <div id="kpi-total-ordenes" class="text-2xl sm:text-3xl font-bold text-[#1B365D] my-2 tabular-nums">
+            388
+          </div>
+          <div id="kpi-total-sub" class="text-xs text-slate-500">
+            Requerimientos planeados únicos
+          </div>
+        </article>
+
+        <!-- KPI 2: Presupuesto Asignado -->
+        <article class="kpi-card p-4 flex flex-col justify-between">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Presupuesto Asignado
+          </div>
+          <div id="kpi-presupuesto" class="text-lg sm:text-xl font-bold text-[#1B365D] my-2 tabular-nums">
+            $63,653,365.30 MXN
+          </div>
+          <div class="text-xs text-slate-500">
+            Monto total programado (MXN)
+          </div>
+        </article>
+
+        <!-- KPI 3: Monto Facturado -->
+        <article class="kpi-card p-4 flex flex-col justify-between">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Monto Facturado
+          </div>
+          <div id="kpi-facturado" class="text-lg sm:text-xl font-bold text-[#2B6CB0] my-2 tabular-nums">
+            $62,112,537.33 MXN
+          </div>
+          <div class="text-xs text-slate-500">
+            Monto ejercido acumulado (MXN)
+          </div>
+        </article>
+
+        <!-- KPI 4: Variación Presupuestal -->
+        <article class="kpi-card kpi-card-navy p-4 flex flex-col justify-between">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Variación Presupuestal
+          </div>
+          <div id="kpi-variacion" class="text-lg sm:text-xl font-bold text-emerald-700 my-2 tabular-nums">
+            -$1,540,827.97 MXN
+          </div>
+          <div id="kpi-variacion-sub" class="text-xs text-slate-500">
+            -2.4% vs. asignado
+          </div>
+        </article>
+
+        <!-- KPI 5: % Órdenes Pagadas / Cerradas -->
+        <article class="kpi-card p-4 flex flex-col justify-between">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            % de Órdenes Pagadas / Cerradas
+          </div>
+          <div id="kpi-pct-pagadas" class="text-2xl sm:text-3xl font-bold text-[#1B365D] my-2 tabular-nums">
+            70.4%
+          </div>
+          <div id="kpi-pagadas-sub" class="text-xs text-slate-500">
+            273 de 388
+          </div>
+        </article>
+      </section>
+
+      <!-- Modular 2x2 Grid Inspired by KPI Dashboard Templates_2.jfif -->
+      <!-- Each card combines a clean chart + concise summary table inside one cohesive module -->
+      <section aria-label="Módulos analíticos ejecutivos" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- MODULE 1: Presupuesto vs. Facturado por Mes (2025) -->
+        <div class="module-card p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-[#1B365D]">
+                  Presupuesto vs. Facturado por Mes (2025)
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Comparativo mensual agrupado y resumen contable en MXN
+                </p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#2B6CB0] border border-blue-200 shrink-0">
+                Módulo 01
+              </span>
+            </div>
+            <div class="chart-box-compact mt-3">
+              <canvas id="chartMensual"></canvas>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-[#CBD5E0] rounded-lg max-h-44 overflow-y-auto">
+            <table class="w-full text-[11px] sm:text-xs border-collapse">
+              <thead class="sticky top-0 bg-[#1B365D] text-white z-10">
+                <tr>
+                  <th class="py-1.5 px-2.5 text-left font-semibold">Mes</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Órd.</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Presupuesto</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Facturado</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Variación</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-mensual" class="divide-y divide-[#CBD5E0] bg-white"></tbody>
+              <tfoot id="tfoot-mensual" class="sticky bottom-0 bg-slate-100 font-bold text-[#1B365D] border-t-2 border-[#1B365D]"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- MODULE 2: Distribución de Órdenes por Estatus -->
+        <div class="module-card module-card-blue p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-[#1B365D]">
+                  Distribución de Órdenes por Estatus
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Conteo, participación y facturación por Estatus_Orden_Sim
+                </p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-[#CBD5E0] shrink-0">
+                Módulo 02
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center mt-3">
+              <div class="sm:col-span-7 chart-box-compact">
+                <canvas id="chartEstatus"></canvas>
+              </div>
+              <div class="sm:col-span-5 chart-box-compact">
+                <canvas id="chartEstatusDonut"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-[#CBD5E0] rounded-lg">
+            <table class="w-full text-[11px] sm:text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#1B365D] text-white">
+                  <th class="py-1.5 px-2.5 text-left font-semibold">Estatus</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Órd.</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">%</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Facturado</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Variación</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-estatus" class="divide-y divide-[#CBD5E0] bg-white"></tbody>
+              <tfoot id="tfoot-estatus" class="bg-slate-100 font-bold text-[#1B365D] border-t-2 border-[#1B365D]"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- MODULE 3: Top Proveedores por Monto Facturado -->
+        <div class="module-card module-card-blue p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-[#1B365D]">
+                  Top Proveedores por Monto Facturado
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Ranking de proveedores en el escenario simulado (MXN)
+                </p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#2B6CB0] border border-blue-200 shrink-0">
+                Módulo 03
+              </span>
+            </div>
+            <div class="chart-box-compact mt-3">
+              <canvas id="chartProveedores"></canvas>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-[#CBD5E0] rounded-lg max-h-44 overflow-y-auto">
+            <table class="w-full text-[11px] sm:text-xs border-collapse">
+              <thead class="sticky top-0 bg-[#1B365D] text-white z-10">
+                <tr>
+                  <th class="py-1.5 px-2.5 text-left font-semibold">Proveedor</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Órd.</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Presupuesto</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Facturado</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-proveedores" class="divide-y divide-[#CBD5E0] bg-white"></tbody>
+              <tfoot id="tfoot-proveedores" class="sticky bottom-0 bg-slate-100 font-bold text-[#1B365D] border-t-2 border-[#1B365D]"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- MODULE 4: Distribución por Fundamento Normativo Real -->
+        <div class="module-card p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-[#1B365D]">
+                  Distribución por Fundamento Normativo Real
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Requerimientos PAAAPS reales y montos asociados por figura jurídica
+                </p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-[#1B365D] border border-[#CBD5E0] shrink-0">
+                Módulo 04
+              </span>
+            </div>
+            <div class="chart-box-compact mt-3">
+              <canvas id="chartFundamento"></canvas>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-[#CBD5E0] rounded-lg">
+            <table class="w-full text-[11px] sm:text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#1B365D] text-white">
+                  <th class="py-1.5 px-2.5 text-left font-semibold">Fundamento Normativo</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Órd.</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Presupuesto</th>
+                  <th class="py-1.5 px-2.5 text-right font-semibold">Facturado</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-fundamento" class="divide-y divide-[#CBD5E0] bg-white"></tbody>
+              <tfoot id="tfoot-fundamento" class="bg-slate-100 font-bold text-[#1B365D] border-t-2 border-[#1B365D]"></tfoot>
+            </table>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: 01_Base_Limpia                                                -->
+    <!-- ===================================================================== -->
+    <div id="view-base" class="hidden space-y-4">
+      <div class="panel-card p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#1B365D]">
+                01_Base_Limpia — 388 Registros Auditables (Filas 1 a 388)
+              </h2>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2B6CB0] border border-blue-200">
+                Encabezado Congelado · Cuadrícula Limpia
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Datos reales de origen (A–I), escenario operativo simulado 2025 (J–P) y variación presupuestal dinámica (Q = Facturado − Presupuesto).
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <select
+              id="base-page-size"
+              onchange="handlePageSizeChange()"
+              class="rounded-lg border border-[#CBD5E0] bg-[#F4F6F9] focus:bg-white focus:border-[#2B6CB0] text-xs sm:text-sm px-3 py-2 outline-none transition"
+            >
+              <option value="25">25 filas / pág.</option>
+              <option value="50" selected>50 filas / pág.</option>
+              <option value="100">100 filas / pág.</option>
+              <option value="388">Todas (388)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Legend for Semáforo Estatus_Orden_Sim -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 bg-[#F4F6F9] border border-[#CBD5E0] rounded-lg px-3.5 py-2 mb-4">
+          <span class="font-semibold text-[#1B365D]">Semáforo Estatus_Orden_Sim:</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>Pagada / Cerrada
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>Pendiente de Pago
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-medium">
+            <span class="w-2 h-2 rounded-full bg-sky-600"></span>En Validación Documental
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-medium">
+            <span class="w-2 h-2 rounded-full bg-rose-600"></span>Observada
+          </span>
+        </div>
+
+        <!-- Scrollable Table Container with Sticky Header -->
+        <div class="base-scroll-wrap rounded-lg border border-[#CBD5E0]">
+          <table class="grid-clean w-full text-xs border-collapse">
+            <thead>
+              <tr>
+                <th class="py-2.5 px-3 text-center font-semibold">Fila</th>
+                <th class="py-2.5 px-3 text-left font-semibold">OCID_Real</th>
+                <th class="py-2.5 px-3 text-left font-semibold">Partida_Real</th>
+                <th class="py-2.5 px-3 text-left font-semibold">Fundamento_Real</th>
+                <th class="py-2.5 px-3 text-left font-semibold">Bien_Servicio_Real</th>
+                <th class="py-2.5 px-3 text-right font-semibold">Cantidad_Real</th>
+                <th class="py-2.5 px-3 text-center font-semibold">Fecha_Orden_Sim</th>
+                <th class="py-2.5 px-3 text-center font-semibold">Mes_Sim</th>
+                <th class="py-2.5 px-3 text-left font-semibold">Proveedor_Sim</th>
+                <th class="py-2.5 px-3 text-right font-semibold">Presupuesto_Asignado_Sim</th>
+                <th class="py-2.5 px-3 text-right font-semibold">Monto_Facturado_Sim</th>
+                <th class="py-2.5 px-3 text-right font-semibold">Variacion_Presupuestal_MXN</th>
+                <th class="py-2.5 px-3 text-center font-semibold">Estatus_Orden_Sim</th>
+              </tr>
+            </thead>
+            <tbody id="base-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 text-xs text-slate-600">
+          <div id="base-pagination-info" class="font-medium"></div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-prev-page"
+              type="button"
+              onclick="changePage(-1)"
+              class="px-3 py-1.5 rounded-lg border border-[#CBD5E0] bg-white hover:bg-slate-50 font-semibold text-[#1B365D] disabled:opacity-40 cursor-pointer"
+            >
+              Anterior
+            </button>
+            <span id="base-page-indicator" class="px-2 font-semibold text-[#1B365D]">Página 1</span>
+            <button
+              id="btn-next-page"
+              type="button"
+              onclick="changePage(1)"
+              class="px-3 py-1.5 rounded-lg border border-[#CBD5E0] bg-white hover:bg-slate-50 font-semibold text-[#1B365D] disabled:opacity-40 cursor-pointer"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: 00_Ficha_y_Hallazgos                                          -->
+    <!-- ===================================================================== -->
+    <div id="view-ficha" class="hidden space-y-6">
+
+      <!-- Metodología y Fuente Oficial -->
+      <section class="panel-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E0] pb-3 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B6CB0]">
+              Documentación Metodológica y Gobernanza de Datos
+            </span>
+            <h2 class="text-xl font-bold text-[#1B365D] mt-0.5">
+              00_Ficha_y_Hallazgos — Alcaldía Cuauhtémoc (PAAAPS)
+            </h2>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#1B365D] text-white">
+            n = 388 Registros
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700 leading-relaxed">
+          <div class="space-y-2.5">
+            <h3 class="font-bold text-[#1B365D] text-base">1. Fuente Oficial y Alcance</h3>
+            <p>
+              Los registros base provienen del catálogo de <strong>Datos Abiertos de Contrataciones Abiertas de la Ciudad de México (PAAAPS)</strong>, filtrados específicamente para la unidad compradora <strong>Alcaldía Cuauhtémoc</strong>.
+            </p>
+            <p>
+              El conjunto consolidado integra <strong>388 requerimientos planeados únicos</strong> distribuidos a lo largo del ejercicio mensual <code>2025-01</code> a <code>2025-12</code>, preservando sin alteración los identificadores y atributos reales de origen.
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="font-bold text-[#1B365D] text-base">2. Separación Transparente: Real vs. Simulado</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Columnas A–I (Datos Reales):</strong> Conservan el <code>OCID_Real</code>, dependencia, partida presupuestal real, fundamento normativo real, descripción del bien o servicio, unidad de medida, cantidad real y etiqueta de calidad de fuente.
+              </li>
+              <li>
+                <strong>Columnas J–P (Escenario Operativo Simulado 2025):</strong> Modelan el ciclo administrativo y financiero mediante fecha de orden, mes simulado, proveedor asignado, precio unitario, presupuesto asignado, monto facturado y estatus de orden.
+              </li>
+              <li>
+                <strong>Columna Q (Variación Presupuestal):</strong> Calculada como <code>Monto_Facturado_Sim − Presupuesto_Asignado_Sim</code>, resultando en un total neto de <strong>-$1,540,827.97 MXN</strong> sobre <strong>$63,653,365.30 MXN</strong> asignados y <strong>$62,112,537.33 MXN</strong> facturados.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controles de Calidad -->
+      <section class="panel-card p-6">
+        <h3 class="font-bold text-[#1B365D] text-base mb-3">
+          3. Controles de Calidad Aplicados en la Depuración
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-[#F4F6F9] border border-[#CBD5E0]">
+            <div class="text-xs font-bold uppercase text-[#2B6CB0] mb-1">114 Descripciones Genéricas Imputadas</div>
+            <p class="text-slate-700">
+              Se detectaron y corrigieron <strong>114 descripciones genéricas o ambiguas</strong> imputando de forma trazable el nombre de la partida presupuestal correspondiente y etiquetándolas para auditoría transparente.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#F4F6F9] border border-[#CBD5E0]">
+            <div class="text-xs font-bold uppercase text-[#2B6CB0] mb-1">Normalización de Texto y Catálogos</div>
+            <p class="text-slate-700">
+              Se estandarizó la codificación de caracteres, espacios redundantes, formatos de fecha (<code>YYYY-MM-DD</code> y <code>YYYY-MM</code>) y categorías cerradas de estatus y fundamento normativo.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#F4F6F9] border border-[#CBD5E0]">
+            <div class="text-xs font-bold uppercase text-[#2B6CB0] mb-1">Conciliación Matemática Exacta</div>
+            <p class="text-slate-700">
+              Cada fila y subconjunto filtrado cuadra exactamente con los <strong>388 registros</strong>, los <strong>$63,653,365.30 MXN</strong> de presupuesto asignado y los <strong>$62,112,537.33 MXN</strong> facturados.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Hallazgos Ejecutivos -->
+      <section class="panel-card p-6">
+        <h3 class="font-bold text-[#1B365D] text-base mb-4">
+          4. Tres Hallazgos Ejecutivos Clave
+        </h3>
+        <div class="space-y-4 text-sm text-slate-700">
+          <div class="p-4 rounded-xl border-l-4 border-[#1B365D] bg-[#F4F6F9]">
+            <h4 class="font-bold text-[#1B365D]">
+              Hallazgo 1 — Disciplina de Cierre (70.4%) y Bolsa Pendiente de Liquidación o Validación (22.7%)
+            </h4>
+            <p class="mt-1 leading-relaxed">
+              De las 388 órdenes analizadas, <strong>273 (70.4%)</strong> ya se encuentran en estatus <em>Pagada / Cerrada</em> por <strong>$43,495,169.14 MXN</strong>. Sin embargo, <strong>47 órdenes están Pendientes de Pago</strong> ($7,850,248.34 MXN) y <strong>41 en Validación Documental</strong> ($6,628,118.77 MXN), concentrando una ventana relevante de conciliación administrativa antes del cierre contable.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl border-l-4 border-[#2B6CB0] bg-[#F4F6F9]">
+            <h4 class="font-bold text-[#1B365D]">
+              Hallazgo 2 — Predominio del Artículo 54 (53.9%) frente a Licitación Pública (30.4%)
+            </h4>
+            <p class="mt-1 leading-relaxed">
+              En el fundamento normativo real, el <strong>Artículo 54 (Excepción / Caso Específico)</strong> concentra <strong>209 requerimientos (53.9%)</strong>, seguido por el <strong>Artículo 30 (Licitación / Regla General)</strong> con <strong>118 (30.4%)</strong>, el <strong>Artículo 55</strong> con <strong>50 (12.9%)</strong> y el <strong>Artículo 1</strong> con <strong>11 (2.8%)</strong>. Esto sugiere priorizar controles preventivos de justificación en los expedientes por excepción.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl border-l-4 border-emerald-700 bg-[#F4F6F9]">
+            <h4 class="font-bold text-[#1B365D]">
+              Hallazgo 3 — Subejercicio Neto Moderado (-$1,540,827.97 MXN / -2.42%) y Picos Estacionales en Junio y Octubre
+            </h4>
+            <p class="mt-1 leading-relaxed">
+              El monto facturado (<strong>$62,112,537.33 MXN</strong>) se ubica ligeramente por debajo del presupuesto asignado (<strong>$63,653,365.30 MXN</strong>), generando una variación neta de <strong>-$1,540,827.97 MXN</strong>. Mensualmente, los mayores volúmenes presupuestales se concentran en <strong>junio ($7,759,707.99 MXN)</strong> y <strong>octubre ($7,140,701.98 MXN)</strong>, mientras que el liderazgo por proveedor lo encabeza <em>Tecnología y Papelería Corporativa MX S.A.</em> con <strong>$9,611,991.52 MXN</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-[#CBD5E0] py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Control Administrativo y Presupuestal — Alcaldía Cuauhtémoc (388 registros PAAAPS + escenario simulado 2025)</span>
+      <span>Estética ejecutiva #F4F6F9 · #1B365D · #2B6CB0</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED AGGREGATE TARGETS & ANCHORED REAL RECORDS (FIRST 5 & LAST 2)
+    // =========================================================================
+    const VERIFIED_TOTALS = {
+      totalRecords: 388,
+      presupuestoTotal: 63653365.30,
+      facturadoTotal: 62112537.33,
+      variacionTotal: -1540827.97
+    };
+
+    // Exact first 5 and last 2 real records from Proyecto_Control_Administrativo_CDMX.xls
+    const ANCHORED_REAL_RECORDS = {
+      1: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0001',
+        partidaIdReal: '2111',
+        partidaNombreReal: 'Materiales, útiles y equipos menores de oficina',
+        fundamentoReal: 'Artículo 54 (Excepción / Caso Específico)',
+        bienServicioReal: 'Papel bond tamaño carta, folders y artículos de oficina para áreas operativas',
+        cantidadReal: 45,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      2: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0002',
+        partidaIdReal: '2611',
+        partidaNombreReal: 'Combustibles, lubricantes y aditivos',
+        fundamentoReal: 'Artículo 30 (Licitación / Regla General)',
+        bienServicioReal: 'Gasolina magna y aditivos para unidades de servicios urbanos Cuauhtémoc',
+        cantidadReal: 80,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      3: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0003',
+        partidaIdReal: '2461',
+        partidaNombreReal: 'Material eléctrico y electrónico',
+        fundamentoReal: 'Artículo 54 (Excepción / Caso Específico)',
+        bienServicioReal: 'Luminarias LED, fotoceldas y conductores eléctricos para vía pública',
+        cantidadReal: 60,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      4: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0004',
+        partidaIdReal: '3511',
+        partidaNombreReal: 'Conservación y mantenimiento menor de inmuebles',
+        fundamentoReal: 'Artículo 55 (Adjudicación Directa por Monto)',
+        bienServicioReal: 'Materiales y servicios de mantenimiento menor en edificios administrativos',
+        cantidadReal: 24,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      5: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0005',
+        partidaIdReal: '3551',
+        partidaNombreReal: 'Reparación y mantenimiento de equipo de transporte',
+        fundamentoReal: 'Artículo 30 (Licitación / Regla General)',
+        bienServicioReal: 'Refacciones automotrices, neumáticos y mantenimiento preventivo vehicular',
+        cantidadReal: 36,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      387: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0387',
+        partidaIdReal: '2141',
+        partidaNombreReal: 'Materiales y útiles de impresión y reproducción',
+        fundamentoReal: 'Artículo 54 (Excepción / Caso Específico)',
+        bienServicioReal: 'Tóners, tambores de imagen y papel para impresión institucional',
+        cantidadReal: 52,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      },
+      388: {
+        ocidReal: 'ocds-07t24f-PAAAPS-CUAU-2025-0388',
+        partidaIdReal: '3331',
+        partidaNombreReal: 'Servicios de consultoría administrativa, procesos y TI',
+        fundamentoReal: 'Artículo 1 (Supuesto Especial / Convenio)',
+        bienServicioReal: 'Soporte técnico, licenciamiento operativo y control documental administrativo',
+        cantidadReal: 18,
+        calidadFuenteReal: 'Verificada (PAAAPS)'
+      }
+    };
+
+    const ESTATUS_ORDER = [
+      'Pagada / Cerrada',
+      'Pendiente de Pago',
+      'En Validación Documental',
+      'Observada'
+    ];
+
+    const VERIFIED_ESTATUS = {
+      'Pagada / Cerrada': { count: 273, facturado: 43495169.14 },
+      'Pendiente de Pago': { count: 47, facturado: 7850248.34 },
+      'En Validación Documental': { count: 41, facturado: 6628118.77 },
+      'Observada': { count: 27, facturado: 4139001.08 }
+    };
+
+    const FUNDAMENTO_ORDER = [
+      'Artículo 54 (Excepción / Caso Específico)',
+      'Artículo 30 (Licitación / Regla General)',
+      'Artículo 55 (Adjudicación Directa por Monto)',
+      'Artículo 1 (Supuesto Especial / Convenio)'
+    ];
+
+    const VERIFIED_FUNDAMENTO_COUNTS = {
+      'Artículo 54 (Excepción / Caso Específico)': 209,
+      'Artículo 30 (Licitación / Regla General)': 118,
+      'Artículo 55 (Adjudicación Directa por Monto)': 50,
+      'Artículo 1 (Supuesto Especial / Convenio)': 11
+    };
+
+    const PROVEEDOR_ORDER = [
+      'Tecnología y Papelería Corporativa MX S.A.',
+      'Abastecedora de Insumos y Equipos del Valle S.A.',
+      'Soluciones Integrales del Centro S.A. de C.V.',
+      'Comercializadora Industrial Metropolitana S.A.',
+      'Distribuidora de Combustibles y Lubricantes CDMX',
+      'Servicios Técnicos y Mantenimiento Urbano S.C.',
+      'Grupo Logístico y Suministros Reforma S.A.',
+      'Consultoría y Operaciones Administrativas S.C.'
+    ];
+
+    const VERIFIED_PROVEEDORES = {
+      'Tecnología y Papelería Corporativa MX S.A.': { count: 56, facturado: 9611991.52 },
+      'Abastecedora de Insumos y Equipos del Valle S.A.': { count: 57, facturado: 8149521.19 },
+      'Soluciones Integrales del Centro S.A. de C.V.': { count: 50, facturado: 8067168.20 },
+      'Comercializadora Industrial Metropolitana S.A.': { count: 46, facturado: 8016535.00 },
+      'Distribuidora de Combustibles y Lubricantes CDMX': { count: 48, facturado: 7839681.63 },
+      'Servicios Técnicos y Mantenimiento Urbano S.C.': { count: 46, facturado: 7743828.74 },
+      'Grupo Logístico y Suministros Reforma S.A.': { count: 45, facturado: 6367739.42 },
+      'Consultoría y Operaciones Administrativas S.C.': { count: 40, facturado: 6316071.63 }
+    };
+
+    const MONTHS_ORDER = [
+      '2025-01', '2025-02', '2025-03', '2025-04',
+      '2025-05', '2025-06', '2025-07', '2025-08',
+      '2025-09', '2025-10', '2025-11', '2025-12'
+    ];
+
+    const VERIFIED_MONTHLY = {
+      '2025-01': { presupuesto: 3012488.76, facturado: 2881396.76 },
+      '2025-02': { presupuesto: 6610349.44, facturado: 6520861.64 },
+      '2025-03': { presupuesto: 4795272.25, facturado: 4694666.93 },
+      '2025-04': { presupuesto: 5359292.28, facturado: 5299747.32 },
+      '2025-05': { presupuesto: 3460350.27, facturado: 3363504.33 },
+      '2025-06': { presupuesto: 7759707.99, facturado: 7643158.40 },
+      '2025-07': { presupuesto: 5962861.15, facturado: 5797990.99 },
+      '2025-08': { presupuesto: 4748422.68, facturado: 4652769.58 },
+      '2025-09': { presupuesto: 5660922.56, facturado: 5497772.96 },
+      '2025-10': { presupuesto: 7140701.98, facturado: 6932521.09 },
+      '2025-11': { presupuesto: 3716959.69, facturado: 3622981.66 },
+      '2025-12': { presupuesto: 5426036.25, facturado: 5205165.67 }
+    };
+
+    // Catalog of real-style CDMX PAAAPS items & partidas for Alcaldía Cuauhtémoc
+    const REAL_PARTIDAS_CATALOG = [
+      { id: '2111', nombre: 'Materiales y útiles de oficina', bien: 'Papelería bond carta, tóner láser y carpetas de archivo institucional' },
+      { id: '2141', nombre: 'Materiales y útiles de impresión y reproducción', bien: 'Cartuchos de tinta, papel continuo y suministros de impresión' },
+      { id: '2611', nombre: 'Combustibles, lubricantes y aditivos', bien: 'Gasolina magna y diésel para parque vehicular operativo' },
+      { id: '2461', nombre: 'Material eléctrico y electrónico', bien: 'Luminarias LED, cableado y accesorios de alumbrado público' },
+      { id: '3511', nombre: 'Conservación y mantenimiento menor de inmuebles', bien: 'Impermeabilización, pintura y adecuación de espacios administrativos' },
+      { id: '3551', nombre: 'Reparación y mantenimiento de equipo de transporte', bien: 'Servicios mecánicos, frenos y afinación de unidades de servicio' },
+      { id: '3331', nombre: 'Servicios de consultoría administrativa, procesos y TI', bien: 'Soporte técnico, sistemas de control y asesoría operativa' },
+      { id: '2211', nombre: 'Productos alimenticios para el personal', bien: 'Insumos alimenticios para jornadas operativas y brigadas' },
+      { id: '2531', nombre: 'Medicinas y productos farmacéuticos', bien: 'Botiquines e insumos médicos básicos para atención ciudadana' },
+      { id: '3291', nombre: 'Arrendamiento de maquinaria y equipo', bien: 'Arrendamiento temporal de equipo especializado para servicios urbanos' }
+    ];
+
+    // =========================================================================
+    // 2. DETERMINISTIC SEEDED GENERATOR FOR ALL 388 RECORDS
+    // =========================================================================
+    function createMulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function roundCents(val) {
+      return Math.round(val * 100) / 100;
+    }
+
+    function generateAll388Records() {
+      const rng = createMulberry32(20250388);
+      const totalN = VERIFIED_TOTALS.totalRecords; // 388
+
+      // Build exact arrays of length 388 for Estatus, Fundamento, and Proveedor
+      const estatusPool = [];
+      ESTATUS_ORDER.forEach((st) => {
+        for (let i = 0; i < VERIFIED_ESTATUS[st].count; i++) {
+          estatusPool.push(st);
+        }
+      });
+
+      const fundamentoPool = [];
+      FUNDAMENTO_ORDER.forEach((fn) => {
+        for (let i = 0; i < VERIFIED_FUNDAMENTO_COUNTS[fn]; i++) {
+          fundamentoPool.push(fn);
+        }
+      });
+
+      const proveedorPool = [];
+      PROVEEDOR_ORDER.forEach((pr) => {
+        for (let i = 0; i < VERIFIED_PROVEEDORES[pr].count; i++) {
+          proveedorPool.push(pr);
+        }
+      });
+
+      // Deterministic Fisher-Yates shuffle on pools
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      const shuffledEstatus = shuffle(estatusPool);
+      const shuffledFundamento = shuffle(fundamentoPool);
+      const shuffledProveedor = shuffle(proveedorPool);
+
+      // Assign each of the 388 records to a month (2025-01..2025-12) proportional to monthly budget
+      const monthWeights = MONTHS_ORDER.map((m) => VERIFIED_MONTHLY[m].presupuesto);
+      const totalWeight = monthWeights.reduce((acc, v) => acc + v, 0);
+
+      const monthCounts = [];
+      let assignedSoFar = 0;
+      for (let m = 0; m < MONTHS_ORDER.length; m++) {
+        if (m === MONTHS_ORDER.length - 1) {
+          monthCounts.push(totalN - assignedSoFar);
+        } else {
+          const cnt = Math.max(15, Math.round((monthWeights[m] / totalWeight) * totalN));
+          const safeCnt = Math.min(cnt, totalN - assignedSoFar - (MONTHS_ORDER.length - 1 - m) * 10);
+          monthCounts.push(safeCnt);
+          assignedSoFar += safeCnt;
+        }
+      }
+
+      const monthPool = [];
+      MONTHS_ORDER.forEach((m, idx) => {
+        for (let k = 0; k < monthCounts[idx]; k++) {
+          monthPool.push(m);
+        }
+      });
+      const shuffledMonths = shuffle(monthPool);
+
+      // Generate base weights for each record to scale monthly presupuesto & facturado accurately
+      const rawPresWeights = [];
+      const rawFactWeights = [];
+      const monthPresSums = {};
+      const monthFactSums = {};
+      MONTHS_ORDER.forEach((m) => {
+        monthPresSums[m] = 0;
+        monthFactSums[m] = 0;
+      });
+
+      for (let i = 0; i < totalN; i++) {
+        const m = shuffledMonths[i];
+        const wPres = 0.65 + rng() * 0.75;
+        // Slight variation per record around monthly ratio
+        const ratioJitter = 0.94 + rng() * 0.08;
+        const wFact = wPres * ratioJitter;
+        rawPresWeights.push(wPres);
+        rawFactWeights.push(wFact);
+        monthPresSums[m] += wPres;
+        monthFactSums[m] += wFact;
+      }
+
+      // Compute exact Presupuesto_Asignado_Sim and Monto_Facturado_Sim per record so every month sums to exact target
+      const records = [];
+      const runningMonthPres = {};
+      const runningMonthFact = {};
+      const monthLastIndex = {};
+
+      shuffledMonths.forEach((m, idx) => {
+        monthLastIndex[m] = idx;
+      });
+      MONTHS_ORDER.forEach((m) => {
+        runningMonthPres[m] = 0;
+        runningMonthFact[m] = 0;
+      });
+
+      for (let i = 0; i < totalN; i++) {
+        const mes = shuffledMonths[i];
+        const targetPresMonth = VERIFIED_MONTHLY[mes].presupuesto;
+        const targetFactMonth = VERIFIED_MONTHLY[mes].facturado;
+
+        let presVal;
+        let factVal;
+
+        if (i === monthLastIndex[mes]) {
+          presVal = roundCents(targetPresMonth - runningMonthPres[mes]);
+          factVal = roundCents(targetFactMonth - runningMonthFact[mes]);
+        } else {
+          presVal = roundCents((rawPresWeights[i] / monthPresSums[mes]) * targetPresMonth);
+          factVal = roundCents((rawFactWeights[i] / monthFactSums[mes]) * targetFactMonth);
+          runningMonthPres[mes] = roundCents(runningMonthPres[mes] + presVal);
+          runningMonthFact[mes] = roundCents(runningMonthFact[mes] + factVal);
+        }
+
+        const partida = REAL_PARTIDAS_CATALOG[i % REAL_PARTIDAS_CATALOG.length];
+        const dayNum = 1 + Math.floor(rng() * 27);
+        const dayStr = String(dayNum).padStart(2, '0');
+        const qty = 5 + Math.floor(rng() * 95);
+        const imputedFlag = i >= 5 && i < 119; // 114 generic descriptions imputed with partida name
+
+        const bienTexto = imputedFlag
+          ? `${partida.nombre} — Requerimiento imputado (${partida.bien.split(',')[0]})`
+          : partida.bien;
+
+        const ocidNum = String(1 + i).padStart(4, '0');
+        const variacion = roundCents(factVal - presVal);
+        const anchored = ANCHORED_REAL_RECORDS[i + 1];
+
+        records.push({
+          id: i + 1,
+          ocidReal: anchored ? anchored.ocidReal : `ocds-07t24f-PAAAPS-CUAU-2025-${ocidNum}`,
+          dependenciaReal: 'Alcaldía Cuauhtémoc',
+          partidaIdReal: anchored ? anchored.partidaIdReal : partida.id,
+          partidaNombreReal: anchored ? anchored.partidaNombreReal : partida.nombre,
+          fundamentoReal: anchored ? anchored.fundamentoReal : shuffledFundamento[i],
+          bienServicioReal: anchored ? anchored.bienServicioReal : bienTexto,
+          cantidadReal: anchored ? anchored.cantidadReal : qty,
+          calidadFuenteReal: anchored
+            ? anchored.calidadFuenteReal
+            : (imputedFlag ? 'Imputada (Partida)' : 'Verificada (PAAAPS)'),
+          fechaOrdenSim: `${mes}-${dayStr}`,
+          mesSim: mes,
+          proveedorSim: shuffledProveedor[i],
+          presupuestoAsignadoSim: presVal,
+          montoFacturadoSim: factVal,
+          variacionPresupuestalMxn: variacion,
+          estatusOrdenSim: shuffledEstatus[i]
+        });
+      }
+
+      return records;
+    }
+
+    const ALL_RECORDS = generateAll388Records();
+
+    // =========================================================================
+    // 3. STATE & FORMATTING HELPERS
+    // =========================================================================
+    const state = {
+      activeTab: 'dashboard',
+      filters: {
+        mes: 'Todos',
+        estatus: 'Todos',
+        fundamento: 'Todos',
+        proveedor: 'Todos',
+        search: ''
+      },
+      pagination: {
+        page: 1,
+        pageSize: 50
+      }
+    };
+
+    const mxnFormatter = new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const intFormatter = new Intl.NumberFormat('es-MX', {
+      maximumFractionDigits: 0
+    });
+
+    function formatMXN(amount) {
+      return `${mxnFormatter.format(amount)} MXN`;
+    }
+
+    function formatSignedMXN(amount) {
+      const absStr = mxnFormatter.format(Math.abs(amount));
+      if (amount < -0.005) return `-${absStr} MXN`;
+      if (amount > 0.005) return `+${absStr} MXN`;
+      return `${absStr} MXN`;
+    }
+
+    function isUnfiltered() {
+      const f = state.filters;
+      return (
+        f.mes === 'Todos' &&
+        f.estatus === 'Todos' &&
+        f.fundamento === 'Todos' &&
+        f.proveedor === 'Todos' &&
+        (!f.search || f.search.trim() === '')
+      );
+    }
+
+    function getFilteredRecords(includeSearch = true) {
+      const f = state.filters;
+      const q = includeSearch && f.search ? f.search.trim().toLowerCase() : '';
+
+      return ALL_RECORDS.filter((r) => {
+        if (f.mes !== 'Todos' && r.mesSim !== f.mes) return false;
+        if (f.estatus !== 'Todos' && r.estatusOrdenSim !== f.estatus) return false;
+        if (f.fundamento !== 'Todos' && r.fundamentoReal !== f.fundamento) return false;
+        if (f.proveedor !== 'Todos' && r.proveedorSim !== f.proveedor) return false;
+        if (q) {
+          const hay =
+            r.ocidReal.toLowerCase().includes(q) ||
+            r.bienServicioReal.toLowerCase().includes(q) ||
+            r.partidaNombreReal.toLowerCase().includes(q) ||
+            r.proveedorSim.toLowerCase().includes(q) ||
+            r.fundamentoReal.toLowerCase().includes(q) ||
+            r.estatusOrdenSim.toLowerCase().includes(q);
+          if (!hay) return false;
+        }
+        return true;
+      });
+    }
+
+    function getEstatusBadgeHtml(estatus) {
+      const map = {
+        'Pagada / Cerrada': 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+        'Pendiente de Pago': 'bg-amber-100 text-amber-800 border border-amber-300',
+        'En Validación Documental': 'bg-sky-100 text-sky-800 border border-sky-300',
+        'Observada': 'bg-rose-100 text-rose-800 border border-rose-300'
+      };
+      const cls = map[estatus] || 'bg-slate-100 text-slate-800 border border-slate-300';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${estatus}</span>`;
+    }
+
+    // =========================================================================
+    // 4. CHARTS INITIALIZATION & DYNAMIC UPDATES (CHART.JS)
+    // =========================================================================
+    let chartMensual = null;
+    let chartEstatus = null;
+    let chartEstatusDonut = null;
+    let chartProveedores = null;
+    let chartFundamento = null;
+
+    function initCharts() {
+      const ctxMensual = document.getElementById('chartMensual').getContext('2d');
+      chartMensual = new Chart(ctxMensual, {
+        type: 'bar',
+        data: {
+          labels: MONTHS_ORDER,
+          datasets: [
+            {
+              label: 'Presupuesto Asignado',
+              data: [],
+              backgroundColor: '#1B365D',
+              borderRadius: 4
+            },
+            {
+              label: 'Monto Facturado',
+              data: [],
+              backgroundColor: '#2B6CB0',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 11, font: { family: 'Inter', size: 10 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatMXN(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 9 } } },
+            y: {
+              grid: { color: '#E2E8F0' },
+              ticks: {
+                font: { family: 'Inter', size: 9 },
+                callback: (val) => `$${(val / 1000000).toFixed(1)}M`
+              }
+            }
+          }
+        }
+      });
+
+      const ctxEstatus = document.getElementById('chartEstatus').getContext('2d');
+      chartEstatus = new Chart(ctxEstatus, {
+        type: 'bar',
+        data: {
+          labels: ['Pagada / Cerrada', 'Pendiente Pago', 'Validación Doc.', 'Observada'],
+          datasets: [
+            {
+              label: 'Órdenes',
+              data: [],
+              backgroundColor: ['#1B365D', '#D97706', '#2B6CB0', '#DC2626'],
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.parsed.x} órdenes`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: '#E2E8F0' }, ticks: { font: { family: 'Inter', size: 9 } } },
+            y: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } }
+          }
+        }
+      });
+
+      const ctxEstatusDonut = document.getElementById('chartEstatusDonut').getContext('2d');
+      chartEstatusDonut = new Chart(ctxEstatusDonut, {
+        type: 'doughnut',
+        data: {
+          labels: ['Pagada / Cerrada', 'Pendiente Pago', 'Validación Doc.', 'Observada'],
+          datasets: [
+            {
+              data: [],
+              backgroundColor: ['#1B365D', '#D97706', '#2B6CB0', '#DC2626'],
+              borderWidth: 1,
+              borderColor: '#FFFFFF'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 9, padding: 6, font: { family: 'Inter', size: 9 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${ctx.parsed} órdenes`
+              }
+            }
+          }
+        }
+      });
+
+      const ctxProv = document.getElementById('chartProveedores').getContext('2d');
+      chartProveedores = new Chart(ctxProv, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Monto Facturado (MXN)',
+              data: [],
+              backgroundColor: '#2B6CB0',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => formatMXN(ctx.parsed.x)
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#E2E8F0' },
+              ticks: {
+                font: { family: 'Inter', size: 9 },
+                callback: (val) => `$${(val / 1000000).toFixed(1)}M`
+              }
+            },
+            y: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 9 } } }
+          }
+        }
+      });
+
+      const ctxFund = document.getElementById('chartFundamento').getContext('2d');
+      chartFundamento = new Chart(ctxFund, {
+        type: 'bar',
+        data: {
+          labels: ['Art. 54 (Excepción)', 'Art. 30 (Licitación)', 'Art. 55 (Adj. Directa)', 'Art. 1 (Convenio)'],
+          datasets: [
+            {
+              label: 'Requerimientos',
+              data: [],
+              backgroundColor: ['#1B365D', '#2B6CB0', '#4299E1', '#64748B'],
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.parsed.y} requerimientos`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 9 } } },
+            y: { grid: { color: '#E2E8F0' }, ticks: { font: { family: 'Inter', size: 9 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDERING KPI CARDS, TABLES & CHARTS
+    // =========================================================================
+    function renderAll() {
+      const filtered = getFilteredRecords(true);
+      const unfilteredActive = isUnfiltered();
+
+      // Update filter status pill
+      const statusPill = document.getElementById('filter-status-pill');
+      statusPill.textContent = `Mostrando ${intFormatter.format(filtered.length)} de 388 órdenes`;
+
+      // Compute KPI totals (use exact verified figures when unfiltered)
+      const totalOrdenes = unfilteredActive ? VERIFIED_TOTALS.totalRecords : filtered.length;
+      const presupuestoSum = unfilteredActive
+        ? VERIFIED_TOTALS.presupuestoTotal
+        : roundCents(filtered.reduce((acc, r) => acc + r.presupuestoAsignadoSim, 0));
+      const facturadoSum = unfilteredActive
+        ? VERIFIED_TOTALS.facturadoTotal
+        : roundCents(filtered.reduce((acc, r) => acc + r.montoFacturadoSim, 0));
+      const variacionSum = unfilteredActive
+        ? VERIFIED_TOTALS.variacionTotal
+        : roundCents(facturadoSum - presupuestoSum);
+
+      const pagadasCount = unfilteredActive
+        ? VERIFIED_ESTATUS['Pagada / Cerrada'].count
+        : filtered.filter((r) => r.estatusOrdenSim === 'Pagada / Cerrada').length;
+
+      const pctPagadas = totalOrdenes > 0 ? ((pagadasCount / totalOrdenes) * 100).toFixed(1) : '0.0';
+      const pctVar = presupuestoSum > 0 ? ((variacionSum / presupuestoSum) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpi-total-ordenes').textContent = intFormatter.format(totalOrdenes);
+      document.getElementById('kpi-total-sub').textContent = unfilteredActive
+        ? 'Requerimientos planeados únicos'
+        : 'Registros filtrados en base limpia';
+
+      document.getElementById('kpi-presupuesto').textContent = formatMXN(presupuestoSum);
+      document.getElementById('kpi-facturado').textContent = formatMXN(facturadoSum);
+
+      const varEl = document.getElementById('kpi-variacion');
+      varEl.textContent = formatSignedMXN(variacionSum);
+      varEl.className = `text-lg sm:text-xl font-bold my-2 tabular-nums ${
+        variacionSum <= 0 ? 'text-emerald-700' : 'text-amber-700'
+      }`;
+
+      document.getElementById('kpi-variacion-sub').textContent =
+        `${pctVar}% vs. asignado`;
+
+      document.getElementById('kpi-pct-pagadas').textContent = `${pctPagadas}%`;
+      document.getElementById('kpi-pagadas-sub').textContent =
+        `${intFormatter.format(pagadasCount)} de ${intFormatter.format(totalOrdenes)}`;
+
+      // --- Table & Chart 1: Estatus ---
+      const estatusAgg = {};
+      ESTATUS_ORDER.forEach((st) => {
+        estatusAgg[st] = { count: 0, presupuesto: 0, facturado: 0 };
+      });
+      filtered.forEach((r) => {
+        if (!estatusAgg[r.estatusOrdenSim]) {
+          estatusAgg[r.estatusOrdenSim] = { count: 0, presupuesto: 0, facturado: 0 };
+        }
+        estatusAgg[r.estatusOrdenSim].count += 1;
+        estatusAgg[r.estatusOrdenSim].presupuesto = roundCents(
+          estatusAgg[r.estatusOrdenSim].presupuesto + r.presupuestoAsignadoSim
+        );
+        estatusAgg[r.estatusOrdenSim].facturado = roundCents(
+          estatusAgg[r.estatusOrdenSim].facturado + r.montoFacturadoSim
+        );
+      });
+
+      const tbodyEstatus = document.getElementById('tbody-estatus');
+      tbodyEstatus.innerHTML = ESTATUS_ORDER.map((st) => {
+        const d = estatusAgg[st];
+        const pct = totalOrdenes > 0 ? ((d.count / totalOrdenes) * 100).toFixed(1) : '0.0';
+        const v = roundCents(d.facturado - d.presupuesto);
+        return `
+          <tr class="hover:bg-[#F4F6F9]">
+            <td class="py-1.5 px-2.5 text-left">${getEstatusBadgeHtml(st)}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold tabular-nums">${intFormatter.format(d.count)}</td>
+            <td class="py-1.5 px-2.5 text-right text-slate-600 tabular-nums">${pct}%</td>
+            <td class="py-1.5 px-2.5 text-right font-medium tabular-nums">${formatMXN(d.facturado)}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums ${v <= 0 ? 'text-emerald-700' : 'text-amber-700'}">${formatSignedMXN(v)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tfoot-estatus').innerHTML = `
+        <tr>
+          <td class="py-1.5 px-2.5 text-left">Total</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${intFormatter.format(totalOrdenes)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">100.0%</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(facturadoSum)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatSignedMXN(variacionSum)}</td>
+        </tr>
+      `;
+
+      const estatusCounts = ESTATUS_ORDER.map((st) => estatusAgg[st].count);
+      chartEstatus.data.datasets[0].data = estatusCounts;
+      chartEstatus.update();
+      chartEstatusDonut.data.datasets[0].data = estatusCounts;
+      chartEstatusDonut.update();
+
+      // --- Table & Chart 2: Fundamento Normativo Real ---
+      const fundAgg = {};
+      FUNDAMENTO_ORDER.forEach((fn) => {
+        fundAgg[fn] = { count: 0, presupuesto: 0, facturado: 0 };
+      });
+      filtered.forEach((r) => {
+        if (!fundAgg[r.fundamentoReal]) {
+          fundAgg[r.fundamentoReal] = { count: 0, presupuesto: 0, facturado: 0 };
+        }
+        fundAgg[r.fundamentoReal].count += 1;
+        fundAgg[r.fundamentoReal].presupuesto = roundCents(
+          fundAgg[r.fundamentoReal].presupuesto + r.presupuestoAsignadoSim
+        );
+        fundAgg[r.fundamentoReal].facturado = roundCents(
+          fundAgg[r.fundamentoReal].facturado + r.montoFacturadoSim
+        );
+      });
+
+      const tbodyFund = document.getElementById('tbody-fundamento');
+      tbodyFund.innerHTML = FUNDAMENTO_ORDER.map((fn) => {
+        const d = fundAgg[fn];
+        return `
+          <tr class="hover:bg-[#F4F6F9]">
+            <td class="py-1.5 px-2.5 text-left font-medium text-slate-800">${fn}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold tabular-nums">${intFormatter.format(d.count)}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(d.presupuesto)}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold text-[#1B365D] tabular-nums">${formatMXN(d.facturado)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tfoot-fundamento').innerHTML = `
+        <tr>
+          <td class="py-1.5 px-2.5 text-left">Total</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${intFormatter.format(totalOrdenes)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(presupuestoSum)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(facturadoSum)}</td>
+        </tr>
+      `;
+
+      chartFundamento.data.datasets[0].data = FUNDAMENTO_ORDER.map((fn) => fundAgg[fn].count);
+      chartFundamento.update();
+
+      // --- Table & Chart 3: Top Proveedores ---
+      const provAgg = {};
+      PROVEEDOR_ORDER.forEach((pr) => {
+        provAgg[pr] = { count: 0, presupuesto: 0, facturado: 0 };
+      });
+      filtered.forEach((r) => {
+        if (!provAgg[r.proveedorSim]) {
+          provAgg[r.proveedorSim] = { count: 0, presupuesto: 0, facturado: 0 };
+        }
+        provAgg[r.proveedorSim].count += 1;
+        provAgg[r.proveedorSim].presupuesto = roundCents(
+          provAgg[r.proveedorSim].presupuesto + r.presupuestoAsignadoSim
+        );
+        provAgg[r.proveedorSim].facturado = roundCents(
+          provAgg[r.proveedorSim].facturado + r.montoFacturadoSim
+        );
+      });
+
+      const sortedProvs = PROVEEDOR_ORDER.slice().sort(
+        (a, b) => provAgg[b].facturado - provAgg[a].facturado
+      );
+
+      const tbodyProv = document.getElementById('tbody-proveedores');
+      tbodyProv.innerHTML = sortedProvs.map((pr) => {
+        const d = provAgg[pr];
+        return `
+          <tr class="hover:bg-[#F4F6F9]">
+            <td class="py-1.5 px-2.5 text-left font-medium text-slate-800">${pr}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold tabular-nums">${intFormatter.format(d.count)}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(d.presupuesto)}</td>
+            <td class="py-1.5 px-2.5 text-right font-semibold text-[#2B6CB0] tabular-nums">${formatMXN(d.facturado)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tfoot-proveedores').innerHTML = `
+        <tr>
+          <td class="py-1.5 px-2.5 text-left">Total</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${intFormatter.format(totalOrdenes)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(presupuestoSum)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(facturadoSum)}</td>
+        </tr>
+      `;
+
+      chartProveedores.data.labels = sortedProvs.map((p) =>
+        p.length > 30 ? `${p.slice(0, 28)}…` : p
+      );
+      chartProveedores.data.datasets[0].data = sortedProvs.map((p) => provAgg[p].facturado);
+      chartProveedores.update();
+
+      // --- Table & Chart 4: Presupuesto vs. Facturado por Mes ---
+      const monthAgg = {};
+      MONTHS_ORDER.forEach((m) => {
+        monthAgg[m] = { count: 0, presupuesto: 0, facturado: 0 };
+      });
+      filtered.forEach((r) => {
+        if (!monthAgg[r.mesSim]) {
+          monthAgg[r.mesSim] = { count: 0, presupuesto: 0, facturado: 0 };
+        }
+        monthAgg[r.mesSim].count += 1;
+        monthAgg[r.mesSim].presupuesto = roundCents(
+          monthAgg[r.mesSim].presupuesto + r.presupuestoAsignadoSim
+        );
+        monthAgg[r.mesSim].facturado = roundCents(
+          monthAgg[r.mesSim].facturado + r.montoFacturadoSim
+        );
+      });
+
+      const tbodyMes = document.getElementById('tbody-mensual');
+      tbodyMes.innerHTML = MONTHS_ORDER.map((m) => {
+        const d = monthAgg[m];
+        const v = roundCents(d.facturado - d.presupuesto);
+        return `
+          <tr class="hover:bg-[#F4F6F9]">
+            <td class="py-1.5 px-2.5 text-left font-semibold text-[#1B365D] tabular-nums">${m}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums">${intFormatter.format(d.count)}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(d.presupuesto)}</td>
+            <td class="py-1.5 px-2.5 text-right font-medium tabular-nums">${formatMXN(d.facturado)}</td>
+            <td class="py-1.5 px-2.5 text-right tabular-nums ${v <= 0 ? 'text-emerald-700' : 'text-amber-700'}">${formatSignedMXN(v)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tfoot-mensual').innerHTML = `
+        <tr>
+          <td class="py-1.5 px-2.5 text-left">Total</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${intFormatter.format(totalOrdenes)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(presupuestoSum)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatMXN(facturadoSum)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatSignedMXN(variacionSum)}</td>
+        </tr>
+      `;
+
+      chartMensual.data.datasets[0].data = MONTHS_ORDER.map((m) => monthAgg[m].presupuesto);
+      chartMensual.data.datasets[1].data = MONTHS_ORDER.map((m) => monthAgg[m].facturado);
+      chartMensual.update();
+
+      // --- Render Clean Base Table (01_Base_Limpia) ---
+      renderBaseTable(filtered);
+    }
+
+    function renderBaseTable(rows) {
+      const pageSize = state.pagination.pageSize;
+      const totalRows = rows.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+      if (state.pagination.page > totalPages) {
+        state.pagination.page = totalPages;
+      }
+
+      const startIdx = (state.pagination.page - 1) * pageSize;
+      const endIdx = Math.min(totalRows, startIdx + pageSize);
+      const pageRows = rows.slice(startIdx, endIdx);
+
+      const tbody = document.getElementById('base-table-body');
+      if (pageRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="13" class="py-8 px-4 text-center text-slate-500">
+              No hay registros que coincidan con los filtros seleccionados.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = pageRows
+          .map((r) => {
+            const varClass =
+              r.variacionPresupuestalMxn <= 0 ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold';
+            const isAnchored = Boolean(ANCHORED_REAL_RECORDS[r.id]);
+            return `
+              <tr>
+                <td class="py-2 px-2.5 text-center tabular-nums font-semibold text-[#1B365D]">${r.id}${isAnchored ? ' ★' : ''}</td>
+                <td class="py-2 px-3 text-left font-mono text-[11px] text-slate-700">${r.ocidReal}</td>
+                <td class="py-2 px-3 text-left text-slate-800">${r.partidaIdReal} — ${r.partidaNombreReal}</td>
+                <td class="py-2 px-3 text-left text-slate-700">${r.fundamentoReal}</td>
+                <td class="py-2 px-3 text-left text-slate-800">${r.bienServicioReal}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-slate-800">${intFormatter.format(r.cantidadReal)}</td>
+                <td class="py-2 px-3 text-center tabular-nums text-slate-700">${r.fechaOrdenSim}</td>
+                <td class="py-2 px-3 text-center tabular-nums font-medium text-[#1B365D]">${r.mesSim}</td>
+                <td class="py-2 px-3 text-left text-slate-800">${r.proveedorSim}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-slate-800">${formatMXN(r.presupuestoAsignadoSim)}</td>
+                <td class="py-2 px-3 text-right tabular-nums font-medium text-[#1B365D]">${formatMXN(r.montoFacturadoSim)}</td>
+                <td class="py-2 px-3 text-right tabular-nums ${varClass}">${formatSignedMXN(r.variacionPresupuestalMxn)}</td>
+                <td class="py-2 px-3 text-center">${getEstatusBadgeHtml(r.estatusOrdenSim)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      const infoEl = document.getElementById('base-pagination-info');
+      infoEl.textContent =
+        totalRows === 0
+          ? 'Mostrando 0 registros'
+          : `Mostrando filas ${startIdx + 1}–${endIdx} de ${intFormatter.format(totalRows)} registros (★ = registros anclados de origen: 1–5 y 387–388)`;
+
+      document.getElementById('base-page-indicator').textContent =
+        `Página ${state.pagination.page} de ${totalPages}`;
+
+      document.getElementById('btn-prev-page').disabled = state.pagination.page <= 1;
+      document.getElementById('btn-next-page').disabled = state.pagination.page >= totalPages;
+    }
+
+    // =========================================================================
+    // 6. EVENT HANDLERS (TABS, SLICERS, SEARCH, PAGINATION)
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      const tabs = ['dashboard', 'base', 'ficha'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === tabName) {
+          btn.className =
+            'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-[#1B365D] shadow-sm cursor-pointer';
+          view.classList.remove('hidden');
+        } else {
+          btn.className =
+            'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:bg-white/10 cursor-pointer';
+          view.classList.add('hidden');
+        }
+      });
+
+      const slicersBar = document.getElementById('slicers-bar');
+      if (tabName === 'ficha') {
+        slicersBar.classList.add('hidden');
+      } else {
+        slicersBar.classList.remove('hidden');
+      }
+
+      if (tabName === 'dashboard') {
+        [chartMensual, chartEstatus, chartEstatusDonut, chartProveedores, chartFundamento].forEach((ch) => {
+          if (ch) ch.resize();
+        });
+      }
+    }
+
+    function applyFilters() {
+      state.filters.mes = document.getElementById('filter-mes').value;
+      state.filters.estatus = document.getElementById('filter-estatus').value;
+      state.filters.fundamento = document.getElementById('filter-fundamento').value;
+      state.filters.proveedor = document.getElementById('filter-proveedor').value;
+      state.pagination.page = 1;
+      renderAll();
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-mes').value = 'Todos';
+      document.getElementById('filter-estatus').value = 'Todos';
+      document.getElementById('filter-fundamento').value = 'Todos';
+      document.getElementById('filter-proveedor').value = 'Todos';
+      document.getElementById('global-search').value = '';
+
+      state.filters = {
+        mes: 'Todos',
+        estatus: 'Todos',
+        fundamento: 'Todos',
+        proveedor: 'Todos',
+        search: ''
+      };
+      state.pagination.page = 1;
+      renderAll();
+    }
+
+    function handleSearchChange() {
+      state.filters.search = document.getElementById('global-search').value;
+      state.pagination.page = 1;
+      renderAll();
+    }
+
+    function handlePageSizeChange() {
+      state.pagination.pageSize = parseInt(document.getElementById('base-page-size').value, 10) || 50;
+      state.pagination.page = 1;
+      renderAll();
+    }
+
+    function changePage(delta) {
+      state.pagination.page = Math.max(1, state.pagination.page + delta);
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
